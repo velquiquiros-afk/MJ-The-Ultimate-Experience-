@@ -24,7 +24,8 @@ jobs:
         run: |
           mkdir -p build
           g++ src/main.cpp $(sdl2-config --cflags --libs) -o build/mj_sdl2_app
-          ./build/mj_sdl2_app --version || true
+          echo "Compilacion SDL2 correcta"
+
 
       - name: 4. Crear APK con archivos ligeros y todo desbloqueado
         run: |
