@@ -1,0 +1,8 @@
+gamedata
+*.7z
+*.ipa
+*.apk
+*.keystore
+*.jks
+_CodeSignature/
+signature.iphone
