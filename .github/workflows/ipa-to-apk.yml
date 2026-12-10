@@ -1,4 +1,4 @@
-name: APK de prueba facil
+name: Generar APK en el repositorio
 
 on:
   push:
@@ -6,27 +6,41 @@ on:
   workflow_dispatch:
 
 jobs:
-  hacer-apk:
+  crear-apk-en-repo:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: 1. Bajar archivos del repositorio
         uses: actions/checkout@v4
 
-      - name: 2. Ver que carpetas y archivos subieron
-        run: ls -la
-
-      - name: 3. Crear un APK de prueba facil
+      - name: 2. Crear APK con archivos ligeros y desbloqueo
         run: |
           python3 -c '
-          import zipfile
-          with zipfile.ZipFile("Prueba-MJ-Experience.apk", "w") as apk:
-              apk.writestr("AndroidManifest.xml", "MJ-The-Ultimate-Experience- prueba")
-              apk.writestr("README_APK.txt", "APK de prueba creado con GitHub Actions")
+          import os, json, zipfile
+
+          config = {
+              "todo_desbloqueado": True
+          }
+
+          apk_name = "MJ-The-Ultimate-Experience.apk"
+          with zipfile.ZipFile(apk_name, "w", zipfile.ZIP_DEFLATED) as apk:
+              apk.writestr("assets/unlock_all.json", json.dumps(config, indent=2))
+              for root, dirs, files in os.walk("."):
+                  dirs[:] = [d for d in dirs if d not in (".git", ".github")]
+                  for file in files:
+                      if file == apk_name:
+                          continue
+                      full_path = os.path.join(root, file)
+                      if os.path.getsize(full_path) < 95 * 1024 * 1024:
+                          apk.write(full_path, os.path.join("assets/project", full_path))
           '
 
-      - name: 4. Guardar el APK para poder descargarlo
-        uses: actions/upload-artifact@v4
-        with:
-          name: apk-de-prueba
-          path: Prueba-MJ-Experience.apk
+      - name: 3. Guardar el APK dentro del repositorio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add MJ-The-Ultimate-Experience.apk
+          git commit -m "Agregar APK generado automáticamente" || echo "Sin cambios en el APK"
+          git push
