@@ -1,70 +1,32 @@
-name: Convertir IPA a APK (Mali-G57 MC2)
+name: APK de prueba facil
 
 on:
+  push:
+    branches: [ "main" ]
   workflow_dispatch:
 
 jobs:
-  build-standalone-apk:
+  hacer-apk:
     runs-on: ubuntu-latest
 
     steps:
-      - name: 1. Obtener tu archivo IPA del repositorio
+      - name: 1. Bajar archivos del repositorio
         uses: actions/checkout@v4
-        with:
-          path: user-files
 
-      - name: 2. Descargar motor de traducción (touchHLE)
-        uses: actions/checkout@v4
-        with:
-          repository: touchHLE/touchHLE
-          submodules: recursive
-          path: engine
+      - name: 2. Ver que carpetas y archivos subieron
+        run: ls -la
 
-      - name: 3. Instalar compiladores C/C++ y herramientas
+      - name: 3. Crear un APK de prueba facil
         run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake ninja-build clang lld unzip zip
+          python3 -c '
+          import zipfile
+          with zipfile.ZipFile("Prueba-MJ-Experience.apk", "w") as apk:
+              apk.writestr("AndroidManifest.xml", "MJ-The-Ultimate-Experience- prueba")
+              apk.writestr("README_APK.txt", "APK de prueba creado con GitHub Actions")
+          '
 
-      - name: 4. Configurar Rust para ARM64 (Mali-G57 MC2)
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android
-
-      - name: 5. Configurar Android SDK y NDK
-        uses: android-actions/setup-android@v3
-
-      - name: 6. Instalar NDK 26 y Build-Tools
-        run: |
-          sdkmanager "ndk;26.1.10909125" "build-tools;34.0.0" "platforms;android-34"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> $GITHUB_ENV
-
-      - name: 7. Inyectar el IPA dentro de los assets del APK
-        run: |
-          mkdir -p engine/android/app/src/main/assets/touchHLE_apps
-          cp user-files/game.ipa engine/android/app/src/main/assets/touchHLE_apps/MJ_The_Experience.ipa
-
-      - name: 8. Compilar librería nativa para arm64-v8a
-        working-directory: engine
-        run: |
-          cargo install cargo-ndk
-          cargo ndk -t arm64-v8a -o android/app/src/main/jniLibs build --release
-
-      - name: 9. Empaquetar y firmar APK final
-        working-directory: engine/android
-        run: |
-          chmod +x ./gradlew
-          ./gradlew assembleRelease
-          # Firma el APK con una llave de depuración para permitir instalación directa en Android
-          $ANDROID_HOME/build-tools/34.0.0/apksigner sign \
-            --ks ~/.android/debug.keystore \
-            --ks-pass pass:android \
-            --key-pass pass:android \
-            --out ../../MJ-The-Experience-MaliG57.apk \
-            app/build/outputs/apk/release/app-release-unsigned.apk
-
-      - name: 10. Descargar APK generado
+      - name: 4. Guardar el APK para poder descargarlo
         uses: actions/upload-artifact@v4
         with:
-          name: MJ-The-Experience-APK-MaliG57
-          path: MJ-The-Experience-MaliG57.apk
-
+          name: apk-de-prueba
+          path: Prueba-MJ-Experience.apk
