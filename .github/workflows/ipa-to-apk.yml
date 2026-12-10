@@ -1,4 +1,4 @@
-name: Generar APK en el repositorio
+name: Compilar C++ SDL2 y APK
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  crear-apk-en-repo:
+  compilar-y-empaquetar:
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -15,20 +15,32 @@ jobs:
       - name: 1. Bajar archivos del repositorio
         uses: actions/checkout@v4
 
-      - name: 2. Crear APK con archivos ligeros y desbloqueo
+      - name: 2. Instalar compilador C++ y SDL2
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ libsdl2-dev
+
+      - name: 3. Compilar src/main.cpp con SDL2
+        run: |
+          mkdir -p build
+          g++ src/main.cpp $(sdl2-config --cflags --libs) -o build/mj_sdl2_app
+          ./build/mj_sdl2_app --version || true
+
+      - name: 4. Crear APK con archivos ligeros y todo desbloqueado
         run: |
           python3 -c '
           import os, json, zipfile
 
           config = {
-              "todo_desbloqueado": True
+              "todo_desbloqueado": True,
+              "motor": "C++ + SDL2"
           }
 
           apk_name = "MJ-The-Ultimate-Experience.apk"
           with zipfile.ZipFile(apk_name, "w", zipfile.ZIP_DEFLATED) as apk:
               apk.writestr("assets/unlock_all.json", json.dumps(config, indent=2))
               for root, dirs, files in os.walk("."):
-                  dirs[:] = [d for d in dirs if d not in (".git", ".github")]
+                  dirs[:] = [d for d in dirs if d not in (".git", ".github", "build")]
                   for file in files:
                       if file == apk_name:
                           continue
@@ -37,11 +49,10 @@ jobs:
                           apk.write(full_path, os.path.join("assets/project", full_path))
           '
 
-      - name: 3. Guardar el APK dentro del repositorio
+      - name: 5. Guardar el APK dentro del repositorio
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f MJ-The-Ultimate-Experience.apk
-          git commit -m "Agregar APK generado automáticamente" || echo "Sin cambios en el APK"
+          git commit -m "Compilar C++ SDL2 y actualizar APK" || echo "Sin cambios"
           git push
-
